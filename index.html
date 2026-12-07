@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#18162b">
+<title>AI in English Language Lesson Planning</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,450;0,9..144,550;1,9..144,450&family=Inter:wght@400;500;600;650;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Palette, viewport and presentation frame */
+:root{
+  color-scheme:light;--paper:#f6f4ef;--ink:#111;--accent:#433394;--muted:#575466;
+  --line:#d7d1e0;--panel:#fffc;--stage:#18162b;--ease:cubic-bezier(.77,0,.18,1);
+  --serif:Fraunces,Georgia,serif;--sans:Inter,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,monospace;--side:clamp(1.2rem,6.7vw,8rem);
+  --top:calc(3.55rem + env(safe-area-inset-top,0px));
+  --bottom:calc(4.75rem + env(safe-area-inset-bottom,0px));
+}
+*{box-sizing:border-box}
+body{margin:0;font:400 1rem/1.5 var(--sans);color:var(--ink);background:var(--stage)}
+button,summary{font:inherit;color:inherit;cursor:pointer}
+button{touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.34;cursor:default}
+[hidden]{display:none!important}
+.app{position:relative;height:100vh;height:100dvh;overflow:hidden;isolation:isolate;background:var(--paper)}
+.stage{position:absolute;inset:0;isolation:isolate;touch-action:pan-y pinch-zoom}
+.slide{
+  --slide-bg:var(--paper);position:absolute;inset:0;z-index:0;visibility:hidden;
+  overflow:hidden;background:var(--slide-bg);color:var(--ink);
+}
+.slide.current{visibility:visible;z-index:2}
+.slide.departing{visibility:visible;z-index:1;pointer-events:none}
+.slide.enter{animation:enter .85s var(--ease) both}
+.slide.departing{animation:leave .85s var(--ease) both}
+@keyframes enter{
+  from{clip-path:inset(0 0 0 100%);opacity:.45;transform:translateX(2.2%);filter:blur(5px)}
+  to{clip-path:inset(0);opacity:1;transform:none;filter:none}
+}
+@keyframes leave{to{opacity:.4;transform:translateX(-2%);filter:blur(4px)}}
+.slide.back.enter{animation-name:enter-back}
+.slide.back.departing{animation-name:leave-back}
+@keyframes enter-back{
+  from{clip-path:inset(0 100% 0 0);opacity:.45;transform:translateX(-2.2%);filter:blur(5px)}
+  to{clip-path:inset(0);opacity:1;transform:none;filter:none}
+}
+@keyframes leave-back{to{opacity:.4;transform:translateX(2%);filter:blur(4px)}}
+.dark{
+  color-scheme:dark;--slide-bg:#18162b;--ink:#fbf7ee;--muted:#d1cce3;--accent:#c9bbff;
+  --line:#80749780;--panel:#ffffff09;
+}
+.scroller{position:absolute;inset:var(--top) 0 var(--bottom);overflow:auto;overscroll-behavior:contain}
+.wrap{
+  position:relative;display:flex;flex-direction:column;justify-content:center;min-height:100%;
+  width:min(100%,98rem);margin:auto;padding:clamp(1.2rem,3.3vh,3rem)
+  max(var(--side),env(safe-area-inset-right,0px)) clamp(1.2rem,3.3vh,3rem)
+  max(var(--side),env(safe-area-inset-left,0px));
+}
+.ambient,.watermark,.orbit{position:absolute;pointer-events:none}
+.ambient{inset:0;overflow:hidden}
+.ambient::before,.ambient::after{
+  content:"";position:absolute;width:58vmax;height:43vmax;border-radius:50%;
+  background:radial-gradient(ellipse,#c7b8f04d,transparent 67%);
+  transform:translate3d(var(--mx,0px),var(--my,0px),0);transition:transform .8s ease-out;
+}
+.ambient::before{right:-24vmax;top:-23vmax}
+.ambient::after{left:-35vmax;bottom:-30vmax;background:radial-gradient(ellipse,#c7b8f066,transparent 67%)}
+.dark .ambient::before{background:radial-gradient(ellipse,#6b4ed68c,transparent 68%)}
+.dark .ambient::after{background:radial-gradient(ellipse,#684aa06e,transparent 68%)}
+.watermark{
+  right:6%;bottom:5%;font:500 clamp(11rem,36vw,38rem)/.78 var(--serif);
+  color:transparent;-webkit-text-stroke:1px var(--accent);opacity:.17;user-select:none;
+}
+.orbit{width:min(57vw,47rem);height:auto;aspect-ratio:1;right:2%;top:50%;transform:translateY(-50%);color:var(--accent);opacity:.56}
+.icon{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.5;
+  stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.eyebrow,.mono{font:500 .72rem/1.4 var(--mono);letter-spacing:.11em;text-transform:uppercase}
+.eyebrow{color:var(--accent);margin:0 0 .85rem}
+.eyebrow::before{content:"";display:inline-block;width:1.8rem;height:1px;margin:0 .65rem .22rem 0;background:currentColor}
+h1,h2,h3,p,blockquote,ul,ol{margin:0}
+h1,h2,.statement{font-family:var(--serif);font-weight:450;line-height:1;letter-spacing:-.052em}
+h2{font-size:clamp(2.55rem,6vw,6.2rem)}
+h1,.display{font-size:clamp(3.15rem,8vw,8.65rem)}
+h1 span,.display span{display:block}
+h1 em,.display em,.statement em{font-weight:450;color:var(--accent)}
+.hero-sub{font-size:clamp(1.05rem,2.2vw,2rem);color:var(--muted);margin-top:1.3rem}
+.sub,.caption{color:var(--muted);max-width:65ch}
+.sub{font-size:clamp(1rem,1.5vw,1.25rem);margin-top:.78rem}
+.caption{margin-top:.9rem}
+.head{margin-bottom:clamp(1rem,3.5vh,2.3rem)}
+.statement{font-size:clamp(2.35rem,5.9vw,6.35rem);max-width:19ch}
+.closing{font-size:clamp(4rem,13vw,13rem)}
+.actions{margin-top:1.3rem}
+.actions button{border:1px solid var(--line);border-radius:99px;padding:.55rem 1rem;background:var(--panel)}
+
+/* Shared editorial layouts */
+.grid{display:grid;gap:clamp(.5rem,1.1vw,1.1rem);padding:0}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tiles{list-style:none}
+.card,.tiles>li,.framework details{
+  min-width:0;border:1px solid var(--line);background:var(--panel);
+  border-radius:.85rem;padding:clamp(.75rem,1.7vw,1.45rem);
+}
+.card h3,.tiles strong{font-size:clamp(1rem,1.65vw,1.55rem);font-weight:650;line-height:1.2}
+.card p,.tiles small{display:block;color:var(--muted);margin-top:.45rem;font-size:clamp(.88rem,1.18vw,1.03rem)}
+.item-num{display:block;color:var(--accent);margin-bottom:.55rem}
+.tool-row .card{display:flex;align-items:center;gap:.6rem}
+.tool-row .icon,.list-icon{color:var(--accent)}
+.note-line{
+  margin-top:1rem;padding:.7rem 1rem;border-left:2px solid var(--accent);
+  color:var(--muted);background:var(--panel);max-width:75ch;
+}
+.note-line strong{color:var(--ink)}
+.pills,.compact-list,.verify{list-style:none;padding:0}
+.pills{display:flex;flex-wrap:wrap;gap:.42rem;margin-top:.8rem}
+.pills li{border:1px solid var(--line);border-radius:99px;padding:.28rem .65rem;font-size:.89rem}
+.compact-list{margin-top:.65rem;display:grid;gap:.35rem}
+.compact-list li{display:flex;align-items:baseline;gap:.6rem}
+.compact-list li::before{content:"";width:.32rem;height:.32rem;background:var(--accent);border-radius:50%;flex:none}
+.flow{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:1rem;align-items:center}
+.flow .card{min-height:7.4rem;display:flex;flex-direction:column;justify-content:center}
+.flow .icon{width:2.3rem;height:2.3rem;color:var(--accent)}
+.flow.short{grid-template-columns:1fr auto 1fr;max-width:55rem}
+.accent-card{background:var(--accent);color:white;border-color:transparent}
+.accent-card p{color:#f0eaff}
+.framework{align-items:start}
+.framework details{padding:.7rem 1rem}
+summary{list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::marker{content:""}
+.framework summary,.cycle summary{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:2.1rem;font-weight:650;line-height:1.22}
+summary .plus{flex:none;font-family:var(--mono);font-size:1.1rem;color:var(--accent)}
+details[open] summary .plus{transform:rotate(45deg)}
+.framework details p,.cycle p{margin-top:.55rem;color:var(--muted);font-size:.9rem}
+.quote{font:450 clamp(1.45rem,3vw,3.4rem)/1.13 var(--serif);max-width:31ch;margin-top:1.15rem}
+.stats{display:grid;grid-template-columns:1.05fr 1.3fr;gap:clamp(1rem,4vw,4rem);align-items:center}
+.big,
+.group b{display:block;font:450 clamp(4.5rem,10vw,10rem)/.8 var(--serif);letter-spacing:-.065em;color:var(--accent)}
+.big small{font-size:.49em}
+.group b{font-size:clamp(2.2rem,5vw,5rem)}
+.total .mono{display:block;margin-top:.65rem;color:var(--muted)}
+.group-wrap{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.group{border-top:1px solid var(--line);padding-top:.65rem}
+.group p{margin-top:.28rem}
+.dot-cloud{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(2px,.53vw,7px);margin-top:.65rem;max-width:14rem}
+.dot-cloud i{aspect-ratio:1;display:block;border-radius:50%;background:var(--accent)}
+.group:nth-child(2) .dot-cloud i{background:#c7b9e4}
+.timeline{
+  list-style:none;display:grid;grid-template-columns:.7fr 1fr 1fr 1fr 1fr;
+  gap:clamp(.35rem,1.35vw,1.25rem);margin-bottom:.85rem;padding:0;
+}
+.timeline li{min-width:0;position:relative;border-top:1px solid var(--line);padding-top:.5rem}
+.timeline li::before{content:"";display:block;height:4px;width:var(--support,100%);background:var(--accent);margin-bottom:.48rem;transform-origin:left}
+.timeline strong,.timeline small{display:block}
+.timeline small{color:var(--muted);font-size:.8rem}
+.cycle{border-top:1px solid var(--line);padding:.26rem 0}
+.prompt{gap:.55rem;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;padding:0}
+.prompt .card{padding:clamp(.48rem,1.2vw,1.2rem)}
+.prompt b{display:block;font:450 clamp(2.55rem,8vw,8.6rem)/.98 var(--serif);color:var(--accent)}
+.prompt span{font-size:clamp(.75rem,1.45vw,1.12rem);font-weight:650;display:block;margin-top:.25rem}
+.verify{display:grid;grid-template-columns:1fr 1fr;gap:.48rem 1rem}
+.verify li{display:flex;align-items:center;gap:.6rem;padding:.55rem .65rem;border-bottom:1px solid var(--line)}
+.verify .icon{color:var(--accent)}
+.good{--accent:#226448;background:#edf4ee}
+.risk{--accent:#914951;background:#f6edec}
+.good h3,.risk h3{color:var(--accent)}
+
+/* Cascade and continuous background motion */
+.current .head>*{animation:rise .62s .23s var(--ease) both}
+.current .head h2{animation-name:unmask;animation-delay:.3s}
+.current .head .sub{animation-delay:.4s}
+.current .hero-title span{animation:unmask .79s calc(.14s + var(--i,0)*.105s) var(--ease) both}
+.current .reveal,.current [data-stagger]>*{
+  animation:rise .61s calc(.40s + var(--i,0)*.055s) var(--ease) both;
+}
+.current [data-stagger]>.card,.current .tiles>li,.current .framework details{animation-name:scale-in}
+.current .timeline li::before{animation:grow .84s calc(.48s + var(--i,0)*.1s) var(--ease) both}
+.current .verify .icon{animation:tick .42s calc(.51s + var(--i,0)*.08s) var(--ease) both}
+.current .dot-cloud i{animation:scale-in .48s calc(.55s + var(--i)*.016s) var(--ease) both}
+.current .prompt span{transform-origin:top;animation:flip .65s calc(.52s + var(--i,0)*.08s) var(--ease) both}
+@keyframes unmask{from{clip-path:inset(0 0 100%);transform:translateY(.28em)}to{clip-path:inset(0 0 -15%);transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
+@keyframes scale-in{from{opacity:0;transform:translateY(11px) scale(.965)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes tick{from{opacity:0;transform:scale(.25) rotate(-18deg)}to{opacity:1;transform:none}}
+@keyframes flip{from{opacity:0;transform:perspective(220px) rotateX(-65deg)}to{opacity:1;transform:none}}
+@keyframes drift{to{transform:translate3d(-7%,9%,0)}}
+@media (pointer:coarse){.current .ambient::before{animation:drift 11s ease-in-out infinite alternate}}
+
+/* Persistent controls */
+.chrome{position:absolute;inset:0;z-index:5;pointer-events:none;color:#181627;--accent:#433394}
+.app[data-dark] .chrome{color:#fbf7ee;--accent:#c9bbff}
+.chrome button,.dots{pointer-events:auto}
+.progress{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:3px;background:#8d7d9b48}
+.progress span{display:block;height:100%;background:var(--accent);transform-origin:left;transform:scaleX(.05);transition:transform .85s var(--ease)}
+.topbar,.nav{
+  position:absolute;left:max(clamp(.75rem,3vw,3rem),env(safe-area-inset-left,0px));
+  right:max(clamp(.75rem,3vw,3rem),env(safe-area-inset-right,0px));
+  display:flex;justify-content:space-between;align-items:center;gap:.5rem
+}
+.topbar{top:calc(.54rem + env(safe-area-inset-top,0px))}
+.nav{bottom:calc(.54rem + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+.top-actions,.arrows,.dots{display:flex;align-items:center}
+.top-actions,.arrows{gap:.26rem}
+.ui{
+  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-height:44px;min-width:44px;
+  padding:0 .62rem;border:1px solid color-mix(in srgb,currentColor 24%,transparent);
+  border-radius:99px;background:transparent;
+}
+.ui:hover:not(:disabled),.actions button:hover{background:#8776a629}
+.dots{justify-content:center;gap:0;min-width:0}
+.dot{display:grid;place-items:center;min-width:0;width:clamp(.63rem,1.4vw,1.25rem);height:44px;padding:0;border:0;background:none}
+.dot::before{content:"";width:5px;height:5px;border-radius:99px;background:currentColor;opacity:.44;transition:width .35s,opacity .35s}
+.dot[aria-current=true]::before{width:calc(100% - 3px);background:var(--accent);opacity:1}
+.dot:hover::before{opacity:1}
+.status{white-space:nowrap;font-variant-numeric:tabular-nums}
+.edge{position:absolute;top:20%;bottom:20%;width:clamp(.65rem,2.5vw,2.2rem);border:0;background:transparent}
+.edge.prev{left:0}.edge.next{right:0}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.focus-mode .brand,.focus-mode .dots{visibility:hidden}
+
+@media (max-width:760px){
+  :root{--side:clamp(1.1rem,5vw,2.55rem);--bottom:calc(5.2rem + env(safe-area-inset-bottom,0px))}
+  .nav{grid-template-columns:1fr auto;row-gap:0}
+  .dots{grid-area:2/1/3/3;justify-content:space-between}
+  .dot{width:auto;flex:1;height:27px}
+  .arrows{grid-column:2}
+  .brand{font-size:.63rem;letter-spacing:.05em}
+  .orbit{width:91vw;right:-29%;top:29%;opacity:.35}
+  .watermark{font-size:clamp(10rem,66vw,23rem);right:8%;bottom:10%}
+  .three.tiles,.framework{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:570px){
+  .two.stack,.three.stack,.stats{grid-template-columns:1fr}
+  .stats{gap:1rem}
+  .tool-row .card{flex-direction:column;align-items:flex-start;padding:.55rem}
+  .tool-row h3{font-size:.9rem;overflow-wrap:anywhere}
+  .head{margin-bottom:.8rem}
+  .wrap{padding-block:.95rem}
+  .eyebrow{margin-bottom:.6rem}
+  .sub{margin-top:.55rem;line-height:1.36}
+  .card,.tiles>li{padding:.62rem .7rem}
+  .framework details{padding:.53rem .66rem}
+  .framework summary{font-size:.93rem}
+  .pills{gap:.3rem;margin-top:.55rem}
+  .pills li{padding:.2rem .55rem}
+  .note-line{margin-top:.75rem;padding:.55rem .65rem;font-size:.93rem;line-height:1.36}
+  .reasons>li{display:grid;grid-template-columns:auto 1fr;column-gap:.6rem}
+  .reasons .item-num{grid-row:span 2;margin:0}
+  .reasons small{margin-top:.2rem;line-height:1.3}
+  .flow{grid-template-columns:1fr;gap:.22rem}
+  .flow.short{grid-template-columns:1fr 1.25rem 1fr;gap:.36rem}
+  .flow .card{min-height:0}
+  .flow:not(.short) .icon{transform:rotate(90deg);justify-self:center;width:1.3rem;height:1.3rem}
+  .flow.short .icon{width:1.25rem;height:1.25rem}
+  .timeline{grid-template-columns:1fr 1fr 1fr;gap:.45rem}
+  .timeline li:first-child,.timeline li:last-child{grid-column:span 3}
+  .timeline li:first-child::before,.timeline li:last-child::before{display:none}
+  .timeline strong{font-size:.82rem;line-height:1.23}
+  .verify{gap:.18rem .38rem}
+  .verify li{gap:.36rem;font-size:.9rem;padding:.4rem .15rem}
+  .prompt{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .prompt .card{padding:.52rem .7rem}
+  .good,.risk{padding-block:.38rem}
+  .compact-list{font-size:.9rem;line-height:1.32;gap:.28rem;margin-top:.45rem}
+}
+@media (max-height:480px) and (orientation:landscape){
+  :root{--top:calc(3.25rem + env(safe-area-inset-top,0px));--bottom:calc(3.65rem + env(safe-area-inset-bottom,0px))}
+  .nav{grid-template-columns:auto minmax(0,1fr) auto}
+  .dots{grid-area:auto;justify-content:center}
+  .dot{height:44px}
+  .arrows{grid-column:3}
+  .wrap{padding-block:1rem}
+  h1,.display{font-size:clamp(2.6rem,11vh,5rem)}
+  h2{font-size:clamp(2.1rem,10vh,4rem)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0s!important;transition-duration:.001ms!important}
+}
+/* Directional light, editorial layouts and CSS 3D illustrations */
+:root{
+  --accent:#4937a4;--iris:#8370ff;--lilac:#c9b5ff;--ice:#8cd9ff;
+  --surface:#fffdfbdd;--muted:#524c65;
+}
+.slide:not(.dark){
+  --slide-bg:#f6f4ef;
+  background:radial-gradient(ellipse at 93% 2%,#e5dcff 0,transparent 48%),
+    radial-gradient(ellipse at 88% 100%,#e3e7ff 0,transparent 45%),var(--slide-bg);
+}
+.dark{
+  --slide-bg:#100e24;--ink:#fffaf2;--accent:#cfbeff;--muted:#d8d1ef;--line:#a18ed053;
+  background:radial-gradient(ellipse at 88% 28%,#3b2479 0,transparent 52%),
+    radial-gradient(ellipse at 32% 141%,#473575 0,transparent 55%),var(--slide-bg);
+}
+.ambient::before,.ambient::after{opacity:.7}
+.dark .ambient::before{background:radial-gradient(ellipse,#674cdd8c,transparent 68%)}
+.dark .ambient::after{background:radial-gradient(ellipse,#9a599b72,transparent 68%)}
+.watermark{opacity:.19;right:3%;bottom:7%}
+.dark .watermark{opacity:.31}
+.light-grid{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.34;
+  background:radial-gradient(circle at center,#8874c7 1px,transparent 1.2px) 0 0/21px 21px;
+  mask-image:radial-gradient(ellipse at 91% 42%,#000 0,transparent 55%);
+}
+.dark .light-grid{
+  opacity:.42;background:
+    linear-gradient(#bfb0f427 1px,transparent 1px) 0 0/40px 40px,
+    linear-gradient(90deg,#bfb0f427 1px,transparent 1px) 0 0/40px 40px;
+}
+.head h2{max-width:20ch}
+.eyebrow::before{height:2px;background:linear-gradient(90deg,var(--accent),var(--ice))}
+.dark .hero-title em,.dark .statement em{
+  color:var(--accent);background:linear-gradient(104deg,#f8ddff 2%,#bfa8ff 48%,#a7dcff 96%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.cover-wrap{
+  display:grid;align-items:center;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);
+  gap:clamp(.35rem,2vw,2.2rem);
+}
+.cover-copy{position:relative;z-index:1;min-width:0}
+.cover-wrap h1{font-size:clamp(2.8rem,5.35vw,7rem)}
+.cover-wrap .display{font-size:clamp(3.3rem,8vw,9.5rem)}
+.cover-wrap .closing{font-size:clamp(4.1rem,10vw,12rem)}
+.cover-wrap .hero-sub{line-height:1.3}
+.divider .cover-wrap,.end .cover-wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.orbit{opacity:.31;right:-3%;width:min(63vw,51rem)}
+.card,.tiles>li,.framework details{
+  position:relative;border:1px solid #8b76ac47;
+  background:linear-gradient(147deg,#ffffffea,var(--surface) 48%,#ece5ffb8);
+  box-shadow:0 10px 30px -24px #37247989,inset 0 1px 0 #fff;
+  transition:box-shadow .35s ease,border-color .35s ease;
+}
+.card:hover,.framework details:hover,.framework details[open]{
+  border-color:#9d80e399;box-shadow:0 14px 30px -22px #46308bba,inset 0 1px 0 #fff;
+}
+.tiles .item-num{
+  font-size:.82rem;font-weight:600;border-top:1px solid #9580c979;padding-top:.33rem;
+  display:table;min-width:1.6rem;
+}
+.tool-row .card{min-height:clamp(4rem,9vw,7.8rem)}
+.tool-mark{
+  color:#563dab;display:grid;place-items:center;flex:none;width:2.3em;height:2.3em;
+  background:linear-gradient(137deg,#fff,#e5d8ff);border:1px solid #baa4eb8c;
+  box-shadow:1px 3px 0 #c4b2eea8;border-radius:.6em;
+}
+.tool-row .card:nth-child(2) .tool-mark{background:linear-gradient(137deg,#fff,#dce7ff)}
+.tool-row .card:nth-child(3) .tool-mark{background:linear-gradient(137deg,#fff,#efdbfb)}
+.accent-card{
+  border:1px solid #b19aff;background:linear-gradient(137deg,#6449bb,#3c267d 68%,#493687);
+  box-shadow:0 13px 28px -16px #523db8,inset 0 1px 0 #d7c7ffad;color:#fff;
+}
+.accent-card:hover{border-color:#dac9ff;box-shadow:0 13px 28px -16px #523db8,inset 0 1px 0 #fff}
+.good{--accent:#23654a;background:linear-gradient(143deg,#f2fcf4,#e0f1e8);border-color:#abd3be}
+.risk{--accent:#8e3b52;background:linear-gradient(143deg,#fff4f5,#f6e0e9);border-color:#e6b6c4}
+.note-line{
+  border-radius:0 .65rem .65rem 0;
+  background:linear-gradient(90deg,#eee5ff,#fffc);
+}
+.framework details[open]{background:linear-gradient(140deg,#fff,#e9ddff)}
+.stats .big{color:#5237ac;text-shadow:0 4px 0 #cab9f380}
+.group .dot-cloud{
+  padding:.65rem;border:1px solid #a78ad888;border-radius:.65rem;
+  background:linear-gradient(144deg,#fefcff,#ded2fa);box-shadow:0 5px 0 #a88cdd85,0 14px 28px -18px #6649ad;
+  transform:perspective(450px) rotateX(19deg) rotateZ(-3deg);transform-origin:50% 0;
+}
+.group:nth-child(2) .dot-cloud{
+  background:linear-gradient(144deg,#fafcff,#e0e8ff);border-color:#a1b2ea88;
+  box-shadow:0 5px 0 #a1afe285,0 14px 28px -18px #4e6ab0;
+  transform:perspective(450px) rotateX(19deg) rotateZ(3deg);
+}
+.group:nth-child(2) .dot-cloud i{background:#6a73b7}
+.timeline li::before{border-radius:5px;background:linear-gradient(90deg,#6041c8,#ad86ff);box-shadow:0 2px 9px #7556d05c}
+.timeline li:nth-child(3)::before{background:linear-gradient(90deg,#7059c0,#b2a6eb)}
+.timeline li:nth-child(4)::before{background:linear-gradient(90deg,#8a7bb9,#c2b8dc)}
+.prompt .card{
+  background:linear-gradient(146deg,#ffffff 0,#e9e0ff 63%,#d6c6fa);
+  border-color:#a58bde94;box-shadow:0 5px 0 #b8a5dc,0 18px 26px -19px #5637b0;
+  perspective:45rem;
+}
+.prompt .card:nth-child(even){background:linear-gradient(146deg,#fff,#e0e4ff 66%,#ced4ff);box-shadow:0 5px 0 #acaee4,0 18px 26px -19px #5650ae}
+.prompt b{color:#5840ad;text-shadow:0 2px 0 #fff,0 4px 0 #c4b3f0}
+.current .prompt .card{animation-name:hinge}
+@keyframes hinge{
+  from{opacity:0;transform:perspective(580px) rotateX(-56deg) rotateY(-22deg) translateY(1rem)}
+  to{opacity:1;transform:perspective(580px) rotateX(0) rotateY(0)}
+}
+.verify li{background:linear-gradient(90deg,#e9dfffba,#ffffff40);border-radius:.36rem}
+.verify .icon{border:1px solid #9f82e6aa;border-radius:50%;background:#fff;padding:.12em;width:1.45em;height:1.45em}
+
+/* Each illustration is a small stack of GPU-transformable planes. */
+.sculpture{
+  position:relative;isolation:isolate;pointer-events:none;aspect-ratio:1;
+  width:min(100%,29rem);margin-inline:auto;perspective:850px;
+  --float:-10px;--rx:var(--tilt-x,0deg);--ry:var(--tilt-y,0deg);
+}
+.sculpture::before{
+  content:"";position:absolute;inset:4%;border-radius:50%;z-index:-1;
+  background:radial-gradient(ellipse,#9b73fa58,transparent 66%);
+}
+.sculpture::after{
+  content:"";position:absolute;inset:6%;border-radius:50%;z-index:-1;
+  border:1px solid #b6a0ff5c;transform:rotateX(60deg) rotateZ(-17deg);
+}
+.rig,.rig-motion,.plate,.sphere,.sphere-ring,.beacon{position:absolute}
+.rig{
+  inset:0;transform-style:preserve-3d;
+  transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .65s cubic-bezier(.22,1,.36,1);
+}
+.rig-motion{inset:0;transform-style:preserve-3d}
+.current .rig-motion{animation:float-rig 5.6s ease-in-out infinite alternate}
+@keyframes float-rig{
+  from{transform:translateY(5px) rotateZ(-2deg)}
+  to{transform:translateY(var(--float)) rotateZ(2deg)}
+}
+.plate{
+  width:50%;height:63%;left:25%;top:18%;display:grid;place-content:center;
+  border:1px solid #d8c7ffb0;border-radius:12%;color:#efeaff;
+  background:linear-gradient(145deg,#332167,#754dc19c 46%,#1f1a45 96%);
+  box-shadow:0 0 0 1px #a775f42b,0 21px 35px #08041972,inset 1px 1px 1px #e2cfff71;
+  transform:rotateX(31deg) rotateY(-30deg) rotateZ(15deg)
+    translate3d(var(--x,0px),var(--y,0px),var(--z,0px));
+}
+.plate:nth-child(1){--x:15%;--y:15%;--z:-32px;border-color:#9969ef94;opacity:.76}
+.plate:nth-child(2){--x:-7%;--y:0%;--z:14px}
+.plate:nth-child(3){
+  --x:-24%;--y:-18%;--z:52px;
+  background:linear-gradient(145deg,#d0baff,#7953cd 47%,#2a2060 94%);
+  box-shadow:0 9px 0 #1c153f,0 15px 37px #0d073c96,inset 1px 1px 1px #fff9;
+}
+.plate .icon{width:clamp(1.9rem,5vw,5.2rem);height:auto;color:#f8edff;filter:drop-shadow(0 0 12px #e9bfff)}
+.sheet-lines{
+  display:block;width:clamp(1.7rem,6vw,6rem);height:.82em;margin:.65em auto 0;
+  border-top:1px solid #eee0ffaf;border-bottom:1px solid #eee0ffaf;
+}
+.beacon{
+  width:3%;height:3%;left:70%;top:25%;background:#c9edff;border-radius:50%;
+  box-shadow:0 0 13px 3px #9d8eff;transform:translateZ(72px);
+}
+.beacon:nth-last-child(1){left:19%;top:72%;width:2%;height:2%;background:#f4c8ff}
+.current .beacon{animation:beacon 2.8s ease-in-out infinite alternate}
+.current .beacon:nth-last-child(1){animation-delay:-1.2s}
+@keyframes beacon{from{opacity:.35} to{opacity:1}}
+.scaffold .plate{width:61%;height:55%;left:20%;top:23%;border-radius:16%;opacity:1}
+.scaffold .plate:nth-child(1){--x:0;--y:24%;--z:-36px;background:linear-gradient(145deg,#342564,#21204a)}
+.scaffold .plate:nth-child(2){--x:0;--y:0;--z:8px;background:linear-gradient(145deg,#7b55d4,#30275a)}
+.scaffold .plate:nth-child(3){--x:0;--y:-24%;--z:52px;background:linear-gradient(145deg,#d9c4ff,#6947ad 74%,#43336b)}
+.scaffold .plate .icon{width:clamp(1.4rem,4vw,3rem)}
+.sphere{
+  width:58%;aspect-ratio:1;left:21%;top:21%;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle at 32% 27%,#f0d8ff,#b99af5 22%,#7a55c9 43%,#382560 68%,#1b1733 79%);
+  box-shadow:0 0 2.5rem #b38aff7a,inset 1px 1px 3px #fae2ffeb;
+  transform:translateZ(16px);
+}
+.sphere .icon{width:38%;height:38%;color:#fff3ff;filter:drop-shadow(0 0 12px #e7bfff)}
+.sphere-ring{inset:7%;border:1px solid #d3b9ffb0;border-radius:50%;transform:rotateX(61deg) rotateY(-21deg) rotateZ(22deg)}
+.sphere-ring:nth-of-type(2){inset:0;transform:rotateX(-31deg) rotateY(55deg) rotateZ(12deg);border-color:#9cdeffb0}
+.sphere-ring:nth-of-type(3){inset:12%;transform:rotateX(66deg) rotateY(28deg) rotateZ(12deg);border-style:dashed}
+.decision-wrap{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);align-items:center;gap:clamp(.5rem,2.5vw,2rem)}
+.decision .sculpture{width:min(100%,23rem)}
+.decision .sphere{background:radial-gradient(circle at 32% 27%,#faf0ff,#c9b4fb 23%,#9576dd 45%,#654ab5 67%,#342467 82%)}
+.decision .sphere-ring{border-color:#9179cc}
+.decision .sculpture::before{background:radial-gradient(ellipse,#aa86ef5e,transparent 70%)}
+
+.backward .flow{gap:clamp(.35rem,1.5vw,1.1rem)}
+.backward .flow .card{
+  min-height:clamp(7rem,14vw,12rem);border-color:#ad94e499;
+  box-shadow:0 5px 0 #b6a3dea1,0 17px 31px -19px #563aa0;
+  background:linear-gradient(145deg,#fff 0,#eee5ff 74%,#e0d0f7);
+}
+.backward .flow .card:nth-of-type(2){background:linear-gradient(145deg,#fff,#e4e6ff 74%,#d4d9fd)}
+.backward .flow .card:nth-of-type(3){background:linear-gradient(145deg,#fff,#eedff8 74%,#e4ccef)}
+.backward .flow .card .icon{width:1.55rem;height:1.55rem;margin-bottom:.6rem}
+.current.backward .flow>.card{animation-name:hinge}
+.current.backward .flow>.icon{animation-name:draw-arrow}
+@keyframes draw-arrow{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+.progress span{background:linear-gradient(90deg,#6650ce,#ac86ff 69%,#90ddff)}
+.chrome .ui{background:#faf5ff6b;border-color:#a48ec47a}
+.app[data-dark] .ui{background:#a996e220;border-color:#b6a7e881}
+.chrome .ui:hover:not(:disabled){background:#ad8aed5e}
+.mark{display:inline-grid;place-items:center;margin-right:.4em;color:var(--accent);vertical-align:-.12em}
+.mark .icon{width:1.16em;height:1.16em}
+
+@media(max-width:760px){
+  .cover-wrap h1{font-size:clamp(2.45rem,7.7vw,4rem)}
+  .cover-wrap,.divider .cover-wrap,.end .cover-wrap{grid-template-columns:minmax(0,1fr);gap:0}
+  .cover-wrap .sculpture{width:min(53vw,12rem);align-self:start;margin-top:.45rem}
+  .hero-sub{margin-top:.85rem}
+  .cover-wrap .eyebrow{margin-bottom:.57rem}
+  .cover-wrap .display{font-size:clamp(3.2rem,11vw,6rem)}
+  .cover-wrap .closing{font-size:clamp(4rem,14vw,8rem)}
+  .orbit{width:min(105vw,41rem);top:60%;right:-19%}
+  .sculpture{--float:-5px}
+  .plate .icon{width:clamp(1.3rem,5.5vw,3.6rem)}
+  .group .dot-cloud,.group:nth-child(2) .dot-cloud{padding:.4rem}
+}
+@media(max-width:570px){
+  .cover-wrap .sculpture{width:min(42vw,8.8rem)}
+  .decision-wrap{grid-template-columns:1fr;gap:0}
+  .decision .sculpture{width:min(31vw,7.2rem);margin-top:.2rem}
+  .backward .flow .card{min-height:0;display:grid;align-items:center;grid-template-columns:auto 1fr;gap:.12rem .45rem;padding-block:.58rem}
+  .backward .flow .card .icon{grid-row:span 2;margin:0}
+  .backward .flow .card .item-num{margin:0}
+  .tool-row .card{min-height:0;gap:.4rem}
+  .tool-mark{width:1.8rem;height:1.8rem}
+  .note-line{padding-block:.45rem}
+}
+@media(max-height:570px) and (max-width:760px){
+  .cover-wrap .sculpture{width:min(30vw,6.2rem)}
+  .decision .sculpture{width:min(27vw,5.2rem)}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .cover-wrap,.divider .cover-wrap,.end .cover-wrap{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:.6rem}
+  .cover-wrap .sculpture{width:min(34vh,13rem)}
+  .cover-wrap .display,.cover-wrap h1{font-size:clamp(2rem,9.5vh,4rem)}
+}
+@media(prefers-reduced-motion:reduce){
+  .current .rig-motion,.current .beacon,.current .ambient::before{animation:none!important}
+  .rig{transform:none;transition:none}
+}
+/* The full speech is visible by default, alongside each slide's visual summary. */
+.script-panel{
+  align-self:center;min-width:0;margin:clamp(.5rem,2vw,1.5rem) var(--side) 1.5rem;
+  padding:clamp(.95rem,1.8vw,1.65rem);border:1px solid #b69bdd7f;
+  border-radius:1rem;background:linear-gradient(145deg,#fffdf9ee,#f4eeffed);
+  box-shadow:0 19px 44px -34px #503a8fa3,inset 0 1px 0 #fff;
+  color:#262238;font-size:clamp(.98rem,1.15vw,1.18rem);line-height:1.65;
+}
+.dark .script-panel{
+  background:linear-gradient(140deg,#2b204eea,#211937ed);
+  color:#f2edff;border-color:#b7a0ed65;box-shadow:inset 0 1px 0 #d2bdff38;
+}
+.script-panel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.script-label{
+  color:var(--accent);display:block;margin:0 0 .75rem;
+  padding-bottom:.62rem;border-bottom:1px solid var(--line);
+}
+.script-panel p+p,.script-panel ul+p,.script-panel p+ul{margin-top:.68rem}
+.script-panel ul{padding-left:1.25rem}
+.script-panel li+li{margin-top:.18rem}
+.app[data-compact] .script-panel{display:none}
+.current .script-panel{animation:rise .68s .37s var(--ease) both}
+.read-toggle[aria-pressed=true]{
+  background:linear-gradient(148deg,#f7eeff,#e6dafa);border-color:#a48bdb;
+}
+.app[data-dark] .read-toggle[aria-pressed=true]{
+  background:linear-gradient(148deg,#544087,#342257);border-color:#bed0ff9c;
+}
+.focus-mode .read-toggle{visibility:visible}
+.current .plate{animation:assemble .89s calc(.13s + var(--layer,0)*.10s) var(--ease) both}
+.plate:nth-child(2){--layer:1}
+.plate:nth-child(3){--layer:2}
+@keyframes assemble{
+  from{opacity:0;transform:rotateX(63deg) rotateY(-53deg) rotateZ(24deg)
+    translate3d(var(--x),calc(var(--y) + 30%),calc(var(--z) - 64px))}
+}
+.current .sphere{animation:orb-enter .85s .22s var(--ease) both}
+@keyframes orb-enter{
+  from{opacity:0;transform:translateZ(-100px) scale(.65)}
+}
+@media(min-width:1050px){
+  .app:not([data-compact]) .slide:not(.cover):not(.divider):not(.end) .scroller{
+    display:grid;grid-template-columns:minmax(0,1.52fr) minmax(0,1fr);
+    align-items:center;gap:clamp(1rem,2.5vw,2.75rem);padding-right:var(--side);
+  }
+  .app:not([data-compact]) .slide:not(.cover):not(.divider):not(.end) .wrap{
+    padding-right:0;min-width:0;
+  }
+  .app:not([data-compact]) .slide:not(.cover):not(.divider):not(.end) .script-panel{
+    margin:1rem 0;max-height:calc(100vh - var(--top) - var(--bottom) - 2rem);
+    max-height:calc(100dvh - var(--top) - var(--bottom) - 2rem);overflow:auto;
+    scrollbar-color:#9d83d7 transparent;
+  }
+  .app:not([data-compact]) .slide:not(.cover):not(.divider):not(.end) h2{
+    font-size:clamp(2.65rem,4.35vw,5rem);
+  }
+  .app:not([data-compact]) .slide:not(.cover):not(.divider):not(.end) .statement{
+    font-size:clamp(2.35rem,4.15vw,4.8rem);
+  }
+  .app:not([data-compact]) .decision .decision-wrap{grid-template-columns:1fr}
+  .app:not([data-compact]) .decision .sculpture{width:min(10vw,9.5rem)}
+  .app:not([data-compact]) .cover-wrap{min-height:74%}
+  .cover .script-panel,.divider .script-panel,.end .script-panel{
+    width:min(63rem,calc(100% - 2*var(--side)));margin:.3rem auto 1.3rem;
+  }
+  .app:not([data-compact]) .timeline{gap:.5rem}
+}
+@media(max-width:1049px){
+  .app:not([data-compact]) .wrap{min-height:0}
+  .app:not([data-compact]) .script-panel{margin-top:.4rem}
+}
+@media(max-width:480px){
+  .read-toggle{padding-inline:.5rem}
+  .cover-wrap h1{font-size:clamp(2.05rem,9vw,2.7rem)}
+  .script-panel{margin-inline:var(--side);padding:.8rem .9rem;line-height:1.57}
+  .app:not([data-compact]) .cover-wrap .sculpture{width:min(33vw,7.7rem)}
+}
+@media(prefers-reduced-motion:reduce){
+  .current .plate,.current .sphere,.current .script-panel{animation:none!important}
+}
+</style>
+</head>
+<body>
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6 6-6-6 6-6"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+  <symbol id="i-notes" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm3 5h6m-6 4h6m-6 4h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z"/></symbol>
+
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><path d="M12 2 22 12 12 22 2 12 12 2Zm0 5 5 5-5 5-5-5 5-5Z"/></symbol>
+  <symbol id="i-orbit-tool" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-35 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(35 12 12)"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 640 640" fill="none" stroke="currentColor">
+    <circle cx="320" cy="320" r="248" stroke-dasharray="2 7"/><circle cx="320" cy="320" r="181" opacity=".45"/>
+    <circle cx="320" cy="320" r="109" opacity=".35"/>
+    <ellipse cx="320" cy="320" rx="265" ry="102" transform="rotate(-36 320 320)"/>
+    <ellipse cx="320" cy="320" rx="265" ry="102" transform="rotate(36 320 320)" opacity=".46"/>
+    <path d="M320 55v530M55 320h530" opacity=".24"/>
+    <circle cx="497" cy="165" r="8" fill="currentColor"/><circle cx="112" cy="407" r="5" fill="currentColor"/>
+    <circle cx="363" cy="561" r="4" fill="currentColor"/>
+  </symbol>
+</svg>
+
+<div class="app" id="app" data-dark>
+<main class="stage" id="stage" aria-label="Research presentation">
+  <!-- Part 1: rationale and theoretical foundations -->
+  <section class="slide cover dark current" data-number="01">
+    <svg class="orbit" viewBox="0 0 640 640" aria-hidden="true"><use href="#i-orbit"/></svg>
+    <div class="scroller"><div class="wrap cover-wrap"><div class="cover-copy">
+      <p class="eyebrow reveal">Kyzylorda region, Kazakhstan</p>
+      <h1 class="hero-title"><span>The Use of Artificial</span><span><em>Intelligence</em> in English</span><span>Language Lesson Planning</span></h1>
+      <p class="hero-sub reveal" style="--i:4">Opportunities and Challenges for Teachers</p>
+    </div><div class="sculpture " aria-hidden="true"><div class="rig"><div class="rig-motion"><div class="plate"><svg class="icon" aria-hidden="true"><use href="#i-notes"/></svg></div><div class="plate"><svg class="icon" aria-hidden="true"><use href="#i-notes"/></svg></div><div class="plate"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span class="sheet-lines"></span></div><i class="beacon"></i><i class="beacon"></i></div></div></div></div></div>
+    <template><p>Today, we are going to present our research project entitled “The Use of Artificial Intelligence in English Language Lesson Planning: Opportunities and Challenges for Teachers.”</p></template>
+  </section>
+
+  <section class="slide" data-number="01">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Research rationale</p><h2>Why AI matters now</h2>
+      <p class="sub">Support for planning lessons, creating materials and activities, and adapting tasks to proficiency levels.</p></header>
+      <div class="grid three tool-row" data-stagger>
+        <div class="card"><span class="tool-mark"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span><h3>ChatGPT</h3></div>
+        <div class="card"><span class="tool-mark"><svg class="icon" aria-hidden="true"><use href="#i-gem"/></svg></span><h3>Gemini</h3></div>
+        <div class="card"><span class="tool-mark"><svg class="icon" aria-hidden="true"><use href="#i-orbit-tool"/></svg></span><h3>Copilot</h3></div>
+      </div>
+      <p class="note-line reveal" style="--i:3"><strong>Challenges</strong> · Inaccurate information, inappropriate content, over-reliance and ethical concerns.</p>
+    </div></div>
+    <template>
+      <p>First of all, I would like to introduce the relevance of our research.</p>
+      <p>Nowadays, artificial intelligence is becoming an increasingly important part of education. Modern AI tools, such as ChatGPT, Gemini and Copilot, provide teachers with new opportunities to prepare lessons, generate educational materials, develop classroom activities and adapt tasks to different language proficiency levels.</p>
+      <p>However, despite these advantages, teachers also face several challenges, including inaccurate information, inappropriate content, over-reliance on technology and ethical concerns.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="01">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Purpose and rationale</p><h2>Why study AI training?</h2>
+      <p class="sub">Study AI’s opportunities and challenges, and test whether structured training improves planning quality and efficiency.</p></header>
+      <ol class="grid three stack tiles reasons" data-stagger>
+        <li><span class="item-num mono">01</span><strong>Planning takes time</strong><small>Traditional preparation requires professional effort.</small></li>
+        <li><span class="item-num mono">02</span><strong>Novices need support</strong><small>Differentiating tasks and choosing materials can be difficult.</small></li>
+        <li><span class="item-num mono">03</span><strong>AI calls for training</strong><small>Teachers need to use it critically and responsibly.</small></li>
+      </ol>
+    </div></div>
+    <template>
+      <p>The main purpose of our research is to investigate the opportunities and challenges of using artificial intelligence in English language lesson planning and to examine whether structured AI training can improve teachers’ planning quality and efficiency.</p>
+      <p>Our research focuses particularly on pre-service English teachers and early-career teachers in the Kyzylorda region of Kazakhstan.</p>
+      <p>There are three main reasons why we selected this topic.</p>
+      <p>First, traditional lesson planning requires considerable time and professional effort.</p>
+      <p>Second, novice teachers may experience difficulties in creating differentiated activities and selecting appropriate teaching materials.</p>
+      <p>Finally, although AI tools are becoming increasingly popular, teachers need appropriate training to use them critically and responsibly.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="01">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Study design</p><h2>Research objectives</h2></header>
+      <ol class="grid three tiles" data-stagger>
+        <li><span class="item-num mono">01</span><strong>Analyse lesson-planning theory</strong></li>
+        <li><span class="item-num mono">02</span><strong>Review studies on AI in education</strong></li>
+        <li><span class="item-num mono">03</span><strong>Develop a theoretical framework</strong></li>
+        <li><span class="item-num mono">04</span><strong>Design research instruments</strong></li>
+        <li><span class="item-num mono">05</span><strong>Implement a 15-week training programme</strong></li>
+        <li><span class="item-num mono">06</span><strong>Analyse the collected data</strong></li>
+      </ol>
+    </div></div>
+    <template>
+      <p>Moving on to the research objectives, our study has six main objectives.</p>
+      <p>These include analysing the theoretical foundations of lesson planning, reviewing previous studies on AI in education, developing a theoretical framework, designing research instruments, implementing a 15-week training programme and analysing the collected data.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="01">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Study design</p><h2>Research questions</h2></header>
+      <ol class="grid three tiles" data-stagger>
+        <li><span class="item-num mono">01</span><strong>What benefits do teachers perceive?</strong></li>
+        <li><span class="item-num mono">02</span><strong>What risks do teachers perceive?</strong></li>
+        <li><span class="item-num mono">03</span><strong>How does lesson plan quality change?</strong></li>
+        <li><span class="item-num mono">04</span><strong>How does planning time change?</strong></li>
+        <li><span class="item-num mono">05</span><strong>How does professional competence develop?</strong></li>
+        <li><span class="item-num mono">06</span><strong>How does teachers’ AI literacy develop?</strong></li>
+      </ol>
+    </div></div>
+    <template><p>We have also formulated six research questions concerning the perceived benefits and risks of AI, the quality of lesson plans, planning time, teachers’ professional competence and the development of their AI literacy.</p></template>
+  </section>
+
+  <section class="slide" data-number="01">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter One · Theoretical foundations</p><h2>An effective lesson plan</h2></header>
+      <div class="grid two stack" data-stagger>
+        <div class="card"><h3>Core components</h3><ul class="pills">
+          <li>Clear learning objectives</li><li>Appropriate materials</li><li>Organised activities</li>
+          <li>Differentiation strategies</li><li>Assessment methods</li>
+        </ul></div>
+        <div class="card"><h3>Planning approaches</h3><ul class="pills">
+          <li>PPP</li><li>ESA</li><li>Task-based learning</li><li>Backward design</li>
+        </ul></div>
+      </div>
+    </div></div>
+    <template>
+      <p>Now, let me move on to Chapter One: Theoretical Foundations.</p>
+      <p>This chapter examines the theoretical background of lesson planning and the integration of artificial intelligence into English language teaching.</p>
+      <p>An effective English lesson plan should include clear learning objectives, appropriate teaching materials, well-organised activities, differentiation strategies and assessment methods.</p>
+      <p>Our research also discusses several lesson-planning approaches, including PPP, ESA, task-based learning and backward design.</p>
+    </template>
+  </section>
+
+  <section class="slide backward" data-number="01">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter One · Lesson planning</p><h2>Backward design</h2></header>
+      <div class="flow" data-stagger>
+        <div class="card"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span class="item-num mono">01</span><h3>Learning outcomes</h3></div>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="card"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span class="item-num mono">02</span><h3>Assessment methods</h3></div>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="card"><svg class="icon" aria-hidden="true"><use href="#i-notes"/></svg><span class="item-num mono">03</span><h3>Learning activities</h3></div>
+      </div>
+    </div></div>
+    <template><p>Particular attention is given to backward design, which begins with learning outcomes, followed by assessment methods and learning activities.</p></template>
+  </section>
+
+  <section class="slide" data-number="01">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter One · Theoretical foundations</p><h2>Six perspectives</h2>
+      <p class="sub">A framework for connecting technology, pedagogy and the evaluation of AI-generated materials.</p></header>
+      <div class="grid three framework" data-stagger data-exclusive>
+        <details><summary>TPACK framework <span class="plus" aria-hidden="true">+</span></summary><p>Connect technology with pedagogical knowledge.</p></details>
+        <details><summary>Technology Acceptance Model and UTAUT <span class="plus" aria-hidden="true">+</span></summary><p>Consider how teachers come to accept and use AI tools.</p></details>
+        <details><summary>Sociocultural theory and scaffolding <span class="plus" aria-hidden="true">+</span></summary><p>Consider how guidance supports learning and gradually gives way to independence.</p></details>
+        <details><summary>Backward design and Communicative Language Teaching <span class="plus" aria-hidden="true">+</span></summary><p>Begin with learning outcomes and design communicative activities around them.</p></details>
+        <details><summary>AI literacy <span class="plus" aria-hidden="true">+</span></summary><p>Use AI critically and evaluate the materials it generates.</p></details>
+        <details><summary>Reflective practice and action research <span class="plus" aria-hidden="true">+</span></summary><p>Use reflection to investigate and improve teaching practice.</p></details>
+      </div>
+    </div></div>
+    <template>
+      <p>Furthermore, our theoretical framework integrates six important perspectives:</p>
+      <ul><li>TPACK framework;</li><li>Technology Acceptance Model and UTAUT;</li><li>Sociocultural theory and scaffolding;</li><li>Backward design and Communicative Language Teaching;</li><li>AI literacy;</li><li>Reflective practice and action research.</li></ul>
+      <p>These perspectives explain how teachers can integrate technology with pedagogical knowledge and develop the ability to evaluate AI-generated materials.</p>
+    </template>
+  </section>
+
+  <section class="slide decision" data-number="01">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter One · Guiding principle</p><h2>Human in the loop</h2></header>
+      <div class="decision-wrap"><div><div class="flow short" data-stagger>
+        <div class="card"><h3>AI assists</h3><p>Generates ideas and materials</p></div>
+        <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <div class="card accent-card"><h3>Teacher decides</h3><p>Evaluates content and makes the final pedagogical decision</p></div>
+      </div>
+      <blockquote class="quote reveal">AI should support teachers rather than replace their professional judgement.</blockquote>
+    </div><div class="sculpture " aria-hidden="true"><div class="rig"><div class="rig-motion"><i class="sphere-ring"></i><i class="sphere-ring"></i><i class="sphere-ring"></i><div class="sphere"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div><i class="beacon"></i><i class="beacon"></i></div></div></div></div></div></div>
+    <template>
+      <p>One of the most important principles of our research is the human-in-the-loop approach.</p>
+      <p>It means that artificial intelligence can assist teachers, but the final pedagogical decisions must always remain under human control.</p>
+      <p>In other words, AI should support teachers rather than replace their professional judgement.</p>
+      <p>That concludes my part of the presentation. Now, I would like to hand over to my colleague, who will explain the practical application and research methodology.</p>
+    </template>
+  </section>
+
+  <!-- Part 2: proposed empirical study -->
+  <section class="slide divider dark" data-number="02">
+    <svg class="orbit" viewBox="0 0 640 640" aria-hidden="true"><use href="#i-orbit"/></svg>
+    <div class="scroller"><div class="wrap cover-wrap"><div class="cover-copy">
+      <p class="eyebrow reveal">Chapter Two</p>
+      <h2 class="display hero-title"><span>Practical</span><span><em>Application</em></span></h2>
+    </div><div class="sculpture scaffold" aria-hidden="true"><div class="rig"><div class="rig-motion"><div class="plate"><svg class="icon" aria-hidden="true"><use href="#i-notes"/></svg></div><div class="plate"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg></div><div class="plate"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></div><i class="beacon"></i><i class="beacon"></i></div></div></div></div></div>
+    <template><p>Now, I will continue with Chapter Two, which focuses on the practical application of our research.</p></template>
+  </section>
+
+  <section class="slide" data-number="02">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter Two · Methodology</p><h2>Mixed-methods design</h2></header>
+      <div class="grid two stack" data-stagger>
+        <div class="card"><h3>Quantitative</h3><p>Measure changes in lesson plan quality, planning efficiency and teachers’ AI literacy.</p></div>
+        <div class="card"><h3>Qualitative</h3><p>Use interviews and reflective journals to explore teachers’ experiences, perceptions, opportunities and challenges.</p></div>
+      </div>
+    </div></div>
+    <template>
+      <p>First, let me explain our research methodology.</p>
+      <p>Our study follows a mixed-methods research design, combining quantitative and qualitative approaches.</p>
+      <p>The quantitative part will allow us to measure changes in lesson plan quality, planning efficiency and teachers’ AI literacy.</p>
+      <p>The qualitative part will help us understand teachers’ personal experiences, perceptions, opportunities and challenges through interviews and reflective journals.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="02">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter Two · Proposed sample</p><h2>Who will participate?</h2></header>
+      <div class="stats" data-stagger>
+        <div class="total">
+          <div class="big"><small>≈</small><span data-count="60">60</span></div><span class="mono">Planned participants</span>
+        </div>
+        <div class="group-wrap">
+          <div class="group"><b data-count="30">30</b><p>Experimental group</p><div class="dot-cloud" aria-hidden="true"></div></div>
+          <div class="group"><b data-count="30">30</b><p>Control group</p><div class="dot-cloud" aria-hidden="true"></div></div>
+        </div>
+      </div>
+      <p class="note-line reveal">Fourth-year pre-service English teachers and early-career in-service teachers with 0–5 years’ experience in the Kyzylorda region.</p>
+    </div></div>
+    <template>
+      <p>The research will involve approximately 60 participants, divided into two groups:</p>
+      <ul><li>30 participants in the experimental group;</li><li>30 participants in the control group.</li></ul>
+      <p>The participants will include fourth-year pre-service English teachers and early-career in-service teachers with zero to five years of teaching experience in the Kyzylorda region.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="02">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter Two · Training programme</p>
+      <h2><span data-count="15">15</span> weeks of training</h2>
+      <p class="sub">Trainer support decreases across the three cycles.</p></header>
+      <ol class="timeline" data-stagger>
+        <li style="--support:12%"><strong>Pre-test</strong></li>
+        <li><strong>High support</strong><small>Cycle 1 · 4 weeks</small></li>
+        <li style="--support:68%"><strong>Medium support</strong><small>Cycle 2 · 4 weeks</small></li>
+        <li style="--support:36%"><strong>Low support</strong><small>Cycle 3 · 4 weeks</small></li>
+        <li style="--support:12%"><strong>Post-test</strong><small>+ interviews</small></li>
+      </ol>
+      <div data-exclusive data-stagger>
+        <details class="cycle"><summary>Cycle 1 · Generative AI and prompting <span class="plus" aria-hidden="true">+</span></summary><p>Explore AI tools and practise effective prompts with ready-made templates and step-by-step guidance.</p></details>
+        <details class="cycle"><summary>Cycle 2 · Materials and assessment <span class="plus" aria-hidden="true">+</span></summary><p>Differentiate materials, adapt reading and listening texts, and design communicative and assessment tasks with decreasing trainer support.</p></details>
+        <details class="cycle"><summary>Cycle 3 · Independent lesson design <span class="plus" aria-hidden="true">+</span></summary><p>Design lesson plans, evaluate AI output critically and make independent pedagogical decisions to build professional competence.</p></details>
+      </div>
+    </div></div>
+    <template>
+      <p>An important feature of our research is its 15-week duration.</p>
+      <p>The programme consists of three four-week cycles, preceded by a pre-test and followed by a post-test and interviews.</p>
+      <p>Let me briefly explain these three cycles.</p>
+      <p><strong>Cycle One: High Support.</strong> During the first cycle, participants will learn the fundamentals of generative AI, explore different AI tools and practise writing effective prompts. They will receive ready-made templates and step-by-step guidance from the trainer.</p>
+      <p><strong>Cycle Two: Medium Support.</strong> In the second cycle, participants will learn to create differentiated learning materials, adapt reading and listening texts, develop communicative activities and prepare assessment tasks. At this stage, the amount of trainer support will gradually decrease.</p>
+      <p><strong>Cycle Three: Low Support.</strong> During the final cycle, participants will independently design lesson plans, critically evaluate AI-generated content and make their own pedagogical decisions. This gradual reduction of support is designed to develop teachers’ independence and professional competence.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="02">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter Two · Prompting</p><h2>The prompt framework</h2>
+      <p class="sub">Five elements for giving AI clear, specific instructions.</p></header>
+      <ol class="prompt" data-stagger>
+        <li class="card"><b aria-hidden="true">R</b><span>Role</span></li>
+        <li class="card"><b aria-hidden="true">T</b><span>Task</span></li>
+        <li class="card"><b aria-hidden="true">C</b><span>Context</span></li>
+        <li class="card"><b aria-hidden="true">F</b><span>Format</span></li>
+        <li class="card"><b aria-hidden="true">C</b><span>Constraints</span></li>
+      </ol>
+    </div></div>
+    <template>
+      <p>Another important element of our methodology is the R-T-C-F-C prompt framework.</p>
+      <p>It stands for Role, Task, Context, Format and Constraints.</p>
+      <p>This framework helps teachers formulate clear and specific instructions when interacting with AI tools.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="02">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter Two · Verification</p><h2>Before using AI materials</h2></header>
+      <ul class="verify" data-stagger>
+        <li>Language accuracy</li><li>CEFR level</li><li>Learning objectives</li><li>Task relevance</li>
+        <li>Realistic timing</li><li>Cultural appropriateness</li><li>Possible bias</li><li>Ethical considerations</li>
+      </ul>
+    </div></div>
+    <template>
+      <p>We will also use a verification checklist to evaluate AI-generated materials. Teachers will check language accuracy, CEFR level, learning objectives, task relevance, realistic timing, cultural appropriateness, possible bias and ethical considerations.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="02">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter Two · Theoretical analysis</p><h2>Opportunities and challenges</h2></header>
+      <div class="grid two stack" data-stagger>
+        <div class="card good"><h3>Opportunities</h3><ul class="compact-list">
+          <li>Save preparation time and generate creative materials and activities</li>
+          <li>Adapt texts and exercises by level and support differentiation</li>
+          <li>Provide multilingual support and help novices build skills</li>
+        </ul></div>
+        <div class="card risk"><h3>Challenges</h3><ul class="compact-list">
+          <li>Factual and grammatical errors</li>
+          <li>Generic or unsuitable classroom activities</li>
+          <li>Privacy, cultural bias, unequal access and dependence</li>
+        </ul></div>
+      </div>
+      <p class="note-line reveal">Critically evaluate all AI-generated materials before classroom use.</p>
+    </div></div>
+    <template>
+      <p>Now, I would like to discuss the opportunities and challenges of AI in lesson planning.</p>
+      <p>Our theoretical analysis identifies several major opportunities.</p>
+      <p>Firstly, AI can save teachers’ preparation time. Secondly, it can generate creative classroom activities and educational materials. Thirdly, it can adapt texts and exercises to different proficiency levels. It can also support differentiation, provide multilingual assistance and help novice teachers develop their professional skills.</p>
+      <p>Nevertheless, there are several challenges.</p>
+      <p>AI-generated content may contain factual or grammatical errors. Sometimes, the suggested activities may be too general or unsuitable for a particular classroom.</p>
+      <p>Other concerns include data privacy, cultural bias, unequal access to technology and excessive dependence on AI.</p>
+      <p>Therefore, teachers must critically evaluate all AI-generated materials before using them in the classroom.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="02">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter Two · Experimental group</p><h2>Expected results</h2>
+      <p class="sub">Four areas where the study anticipates improvement.</p></header>
+      <ol class="grid two tiles" data-stagger>
+        <li><strong>Lesson plan quality</strong></li><li><strong>Planning efficiency</strong></li>
+        <li><strong>AI literacy</strong></li><li><strong>Ability to evaluate AI-generated content</strong></li>
+      </ol>
+      <p class="note-line reveal"><strong>Expected outcomes, not confirmed findings:</strong> the empirical stage has not yet been conducted.</p>
+    </div></div>
+    <template>
+      <p>Regarding the expected results, we anticipate that participants in the experimental group will demonstrate improvements in lesson plan quality, planning efficiency, AI literacy and their ability to evaluate AI-generated content.</p>
+      <p>However, these are expected outcomes rather than confirmed findings, because the empirical stage of the research has not yet been conducted.</p>
+    </template>
+  </section>
+
+  <section class="slide" data-number="02">
+    <div class="scroller"><div class="wrap">
+      <header class="head"><p class="eyebrow">Chapter Two · Contribution</p><h2>Research significance</h2></header>
+      <div class="grid two stack" data-stagger>
+        <div class="card"><h3>Theoretical</h3><p>Integrates educational frameworks to explain how AI, pedagogical knowledge and teachers’ professional development relate.</p></div>
+        <div class="card"><h3>Practical</h3><ul class="pills">
+          <li>Structured training programme</li><li>Prompt framework</li><li>Lesson plan quality rubric</li><li>Recommendations for responsible AI use</li>
+        </ul></div>
+      </div>
+    </div></div>
+    <template>
+      <p>Finally, our research has both theoretical and practical significance.</p>
+      <p>Theoretically, it combines several educational frameworks to explain the relationship between artificial intelligence, pedagogical knowledge and teachers’ professional development.</p>
+      <p>Practically, the study aims to provide teachers with a structured training programme, a prompt framework, a lesson plan quality rubric and recommendations for responsible AI use.</p>
+    </template>
+  </section>
+
+  <section class="slide dark" data-number="02" data-title="Conclusion">
+    <div class="scroller"><div class="wrap">
+      <p class="eyebrow reveal">Conclusion</p>
+      <h2 class="statement hero-title"><span>AI should not replace teachers.</span><span><em>It should enhance their creativity, efficiency and professional competence.</em></span></h2>
+      <p class="hero-sub reveal" style="--i:3">Use it critically, ethically and purposefully.</p>
+    </div></div>
+    <template>
+      <p>To conclude, artificial intelligence has considerable potential to transform English language lesson planning. However, its effectiveness depends not simply on access to technology, but on teachers’ ability to use it critically, ethically and purposefully.</p>
+      <p>We believe that AI should not replace teachers. Instead, it should become a supportive tool that enhances their creativity, efficiency and professional competence.</p>
+    </template>
+  </section>
+
+  <section class="slide end dark" data-number="02">
+    <svg class="orbit" viewBox="0 0 640 640" aria-hidden="true"><use href="#i-orbit"/></svg>
+    <div class="scroller"><div class="wrap cover-wrap"><div class="cover-copy">
+      <h2 class="display closing hero-title"><span>Thank <em>you.</em></span></h2>
+      <p class="hero-sub reveal">Questions?</p>
+      <div class="actions reveal" style="--i:3"><button id="restart" type="button">Back to title</button></div>
+    </div><div class="sculpture " aria-hidden="true"><div class="rig"><div class="rig-motion"><i class="sphere-ring"></i><i class="sphere-ring"></i><i class="sphere-ring"></i><div class="sphere"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></div><i class="beacon"></i><i class="beacon"></i></div></div></div></div></div>
+    <template><p>Thank you. Questions?</p></template>
+  </section>
+</main>
+
+<div class="chrome">
+  <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+  <header class="topbar">
+    <span class="mono brand"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></span>AI in English language teaching</span>
+    <div class="top-actions">
+      <button class="ui read-toggle" id="read-toggle" type="button" aria-pressed="true" aria-label="Full speaker text" title="Toggle full speaker text (N)"><svg class="icon" aria-hidden="true"><use href="#i-notes"/></svg> <span>Text</span></button>
+      <button class="ui" id="fullscreen" type="button" aria-label="Fullscreen" aria-pressed="false" title="Fullscreen (F)"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+    </div>
+  </header>
+  <button class="edge prev" type="button" data-step="-1" aria-label="Previous slide" tabindex="-1"></button>
+  <button class="edge next" type="button" data-step="1" aria-label="Next slide" tabindex="-1"></button>
+  <nav class="nav" aria-label="Slide navigation">
+    <span class="mono status" id="status" aria-hidden="true">01 / 20</span>
+    <div class="dots" id="dots" role="group" aria-label="Jump to slide"></div>
+    <div class="arrows">
+      <button class="ui" type="button" data-step="-1" aria-label="Previous slide"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <button class="ui" type="button" data-step="1" aria-label="Next slide"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+    </div>
+  </nav>
+  <span class="sr-only" id="announce" aria-live="polite" aria-atomic="true"></span>
+</div>
+
+</div>
+
+<script>
+"use strict";
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const app = $("#app");
+const stage = $("#stage");
+const slides = $$(".slide", stage);
+const steps = $$("[data-step]");
+const readToggle = $("#read-toggle");
+const full = $("#fullscreen");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const fine = matchMedia("(hover:hover) and (pointer:fine)");
+const pad = value => String(value).padStart(2, "0");
+const titleOf = slide => slide.dataset.title ??
+  [...$("h1,h2", slide).childNodes].map(node => node.textContent.trim()).join(" ").trim();
+const state = { index: 0, departure: null, timeout: 0, countFrame: 0 };
+
+function svgIcon(id) {
+  const namespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(namespace, "svg");
+  const use = document.createElementNS(namespace, "use");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true");
+  use.setAttribute("href", "#" + id);
+  svg.append(use);
+  return svg;
+}
+
+/* Add the repeated decoration and derive navigation from the slide markup. */
+const dots = slides.map((slide, index) => {
+  const backdrop = document.createElement("div");
+  backdrop.className = "ambient";
+  backdrop.setAttribute("aria-hidden", "true");
+  slide.prepend(backdrop);
+  const number = document.createElement("div");
+  number.className = "watermark";
+  number.setAttribute("aria-hidden", "true");
+  number.textContent = slide.dataset.number;
+  backdrop.after(number);
+  const grid = document.createElement("div");
+  grid.className = "light-grid";
+  grid.setAttribute("aria-hidden", "true");
+  backdrop.after(grid);
+  slide.setAttribute("aria-label", titleOf(slide));
+  const speech = document.createElement("aside");
+  speech.className = "script-panel";
+  speech.tabIndex = 0;
+  speech.setAttribute("aria-label", "Speaker text");
+  const label = document.createElement("span");
+  label.className = "mono script-label";
+  label.textContent = "Speaker text";
+  speech.append(label, $("template", slide).content.cloneNode(true));
+  $(".scroller", slide).append(speech);
+  const dot = document.createElement("button");
+  dot.type = "button";
+  dot.className = "dot";
+  dot.setAttribute("aria-label", `Slide ${index + 1} · ${titleOf(slide)}`);
+  dot.title = titleOf(slide);
+  dot.addEventListener("click", () => go(index));
+  $("#dots").append(dot);
+  return dot;
+});
+
+$$(".dot-cloud").forEach(cloud => {
+  const count = Number($("[data-count]", cloud.parentElement).dataset.count);
+  for (let index = 0; index < count; index++) {
+    const dot = document.createElement("i");
+    dot.style.setProperty("--i", index);
+    cloud.append(dot);
+  }
+});
+$$(".verify li").forEach(item => item.prepend(svgIcon("i-check")));
+$$("[data-stagger], .hero-title").forEach(group => {
+  [...group.children].forEach((item, index) => item.style.setProperty("--i", index));
+});
+$$("[data-exclusive]").forEach(group => {
+  $$("summary", group).forEach(summary => summary.addEventListener("click", () => {
+    closePeers(group, summary.parentElement);
+  }));
+});
+function closePeers(group, item) {
+  $$("details[open]", group).forEach(other => {
+    if (other !== item) other.open = false;
+  });
+}
+$$(".framework details").forEach(item => {
+  let hoverTimer = 0;
+  item.addEventListener("pointerenter", event => {
+    if (event.pointerType !== "mouse" || item.open) return;
+    hoverTimer = setTimeout(() => {
+      closePeers(item.parentElement, item);
+      item.open = true;
+    }, 330);
+  });
+  item.addEventListener("pointerleave", () => clearTimeout(hoverTimer));
+  $("summary", item).addEventListener("click", () => clearTimeout(hoverTimer));
+});
+
+function updateUI(slide) {
+  const number = state.index + 1;
+  $("#status").textContent = `${pad(number)} / ${pad(slides.length)}`;
+  $("#progress").style.transform = `scaleX(${number / slides.length})`;
+  $("#announce").textContent = `Slide ${number} of ${slides.length}. ${titleOf(slide)}`;
+  app.toggleAttribute("data-dark", slide.classList.contains("dark"));
+  $('meta[name="theme-color"]').content = slide.classList.contains("dark") ? "#100e24" : "#f6f4ef";
+  dots.forEach((dot, index) => dot.setAttribute("aria-current", String(index === state.index)));
+  steps.forEach(button => {
+    const next = state.index + Number(button.dataset.step);
+    button.disabled = next < 0 || next >= slides.length;
+  });
+}
+
+function countUp(slide) {
+  cancelAnimationFrame(state.countFrame);
+  const counters = $$("[data-count]", slide);
+  if (!counters.length) return;
+  const start = performance.now() + 240;
+  function draw(now) {
+    const progress = reduced.matches ? 1 : Math.max(0, Math.min(1, (now - start) / 900));
+    const eased = 1 - (1 - progress) ** 3;
+    counters.forEach(counter => {
+      counter.textContent = Math.round(Number(counter.dataset.count) * eased);
+    });
+    if (progress < 1) state.countFrame = requestAnimationFrame(draw);
+  }
+  draw(performance.now());
+}
+
+function clearTransition() {
+  clearTimeout(state.timeout);
+  state.departure?.classList.remove("departing", "back");
+  slides[state.index].classList.remove("enter", "back");
+  state.departure = null;
+}
+
+function go(index) {
+  if (index === state.index || index < 0 || index >= slides.length) return;
+  clearTransition();
+  const old = slides[state.index];
+  const slide = slides[index];
+  const backwards = index < state.index;
+  state.index = index;
+  if (old.contains(document.activeElement)) {
+    $$('.arrows button', app)[backwards ? 0 : 1].focus({preventScroll:true});
+  }
+  old.classList.remove("current");
+  old.inert = true;
+  old.setAttribute("aria-hidden", "true");
+  slide.inert = false;
+  slide.removeAttribute("aria-hidden");
+  $(".scroller", slide).scrollTop = 0;
+  $(".script-panel", slide).scrollTop = 0;
+  slide.classList.add("current");
+  if (!reduced.matches) {
+    old.classList.add("departing");
+    slide.classList.add("enter");
+    old.classList.toggle("back", backwards);
+    slide.classList.toggle("back", backwards);
+    state.departure = old;
+    state.timeout = setTimeout(clearTransition, 865);
+  }
+  updateUI(slide);
+  countUp(slide);
+}
+
+steps.forEach(button => button.addEventListener("click", () => go(state.index + Number(button.dataset.step))));
+$("#restart").addEventListener("click", () => go(0));
+
+function toggleReader() {
+  const compact = app.toggleAttribute("data-compact");
+  readToggle.setAttribute("aria-pressed", String(!compact));
+  $(".current .scroller", stage).scrollTop = 0;
+}
+readToggle.addEventListener("click", toggleReader);
+
+/* Native fullscreen when available. Inline focus mode also works on iPhone Safari. */
+function updateFullscreen() {
+  const native = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  const active = native || app.classList.contains("focus-mode");
+  const label = active ? "Exit fullscreen" : "Fullscreen";
+  full.setAttribute("aria-label", label);
+  full.setAttribute("aria-pressed", String(active));
+  full.title = label + " (F)";
+}
+async function toggleFullscreen() {
+  if (app.classList.contains("focus-mode")) {
+    app.classList.remove("focus-mode");
+  } else if (document.fullscreenElement || document.webkitFullscreenElement) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    await exit?.call(document);
+  } else {
+    const request = app.requestFullscreen || app.webkitRequestFullscreen;
+    try {
+      if (!request) throw new Error("Fullscreen unavailable");
+      await request.call(app);
+    } catch {
+      app.classList.add("focus-mode");
+    }
+  }
+  updateFullscreen();
+}
+full.addEventListener("click", toggleFullscreen);
+document.addEventListener("fullscreenchange", updateFullscreen);
+document.addEventListener("webkitfullscreenchange", updateFullscreen);
+
+document.addEventListener("keydown", event => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  const key = event.key.toLowerCase();
+  const interactive = event.target.closest?.("button,summary,a,input,textarea,select,[contenteditable],.script-panel");
+  if (key === "n") {
+    event.preventDefault();
+    toggleReader();
+  } else if (key === "f") {
+    event.preventDefault();
+    toggleFullscreen();
+  } else if (key === "escape" && app.classList.contains("focus-mode")) {
+    toggleFullscreen();
+  } else if (key === "arrowleft" || key === "arrowright" || (key === " " && !interactive)) {
+    event.preventDefault();
+    go(state.index + (key === "arrowleft" || (key === " " && event.shiftKey) ? -1 : 1));
+  } else if (key === "home" || key === "end") {
+    event.preventDefault();
+    go(key === "home" ? 0 : slides.length - 1);
+  }
+});
+
+/* Keep vertical scrolling and pinch zoom native while recognising horizontal swipes. */
+let touch = null;
+stage.addEventListener("touchstart", event => {
+  const finger = event.changedTouches[0];
+  touch = event.touches.length === 1 ?
+    {x:finger.clientX,y:finger.clientY,id:finger.identifier,index:state.index} : null;
+}, {passive:true});
+stage.addEventListener("touchcancel", () => { touch = null; }, {passive:true});
+stage.addEventListener("touchend", event => {
+  const start = touch;
+  touch = null;
+  if (!start || start.index !== state.index || event.touches.length) return;
+  const finger = [...event.changedTouches].find(item => item.identifier === start.id);
+  if (!finger) return;
+  const dx = finger.clientX - start.x;
+  const dy = finger.clientY - start.y;
+  if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+    go(state.index + (dx < 0 ? 1 : -1));
+  }
+}, {passive:true});
+
+let parallaxFrame = 0;
+app.addEventListener("pointermove", event => {
+  if (reduced.matches || !fine.matches) return;
+  cancelAnimationFrame(parallaxFrame);
+  parallaxFrame = requestAnimationFrame(() => {
+    const box = app.getBoundingClientRect();
+    app.style.setProperty("--mx", (event.clientX - box.left - box.width / 2) * .036 + "px");
+    app.style.setProperty("--my", (event.clientY - box.top - box.height / 2) * .036 + "px");
+    app.style.setProperty("--tilt-x", (event.clientY - box.top - box.height / 2) / box.height * -16 + "deg");
+    app.style.setProperty("--tilt-y", (event.clientX - box.left - box.width / 2) / box.width * 20 + "deg");
+  });
+});
+app.addEventListener("pointerleave", () => {
+  cancelAnimationFrame(parallaxFrame);
+  app.style.removeProperty("--mx");
+  app.style.removeProperty("--my");
+  app.style.removeProperty("--tilt-x");
+  app.style.removeProperty("--tilt-y");
+});
+
+slides.slice(1).forEach(slide => {
+  slide.inert = true;
+  slide.setAttribute("aria-hidden", "true");
+});
+updateUI(slides[0]);
+</script>
+</body>
+</html>
